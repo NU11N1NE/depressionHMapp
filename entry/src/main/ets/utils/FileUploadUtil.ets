@@ -9,9 +9,9 @@ import { UploadResponse } from '../models/Types';
  * 文件上传工具类
  *
  * 上传流程：
- *   1. fs.openSync() 打开文件 URI → 获取 fd
- *   2. fs.statSync(fd) 获取文件大小
- *   3. fs.readSync(fd, buffer) 读取文件内容
+ *   1. fs.open() 打开文件 URI → 获取 fd
+ *   2. fs.stat(fd) 获取文件大小
+ *   3. fs.read(fd, buffer) 读取文件内容
  *   4. Base64Helper.encodeToString() 编码为 Base64
  *   5. JSON POST 发送到后端 { visual_base64 / audio_base64 }
  */
@@ -48,7 +48,7 @@ export class FileUploadUtil {
 
       // 2. 打开文件
       try {
-        file = fs.openSync(sourceUri, fs.OpenMode.READ_ONLY);
+        file = await fs.open(sourceUri, fs.OpenMode.READ_ONLY);
         console.log('[FileUpload] 文件打开成功, fd:', file.fd);
       } catch (error) {
         console.error('[FileUpload] 文件打开失败:', error);
@@ -56,7 +56,7 @@ export class FileUploadUtil {
       }
 
       // 3. 获取文件信息
-      const stat: fs.Stat = fs.statSync(file.fd);
+      const stat: fs.Stat = await fs.stat(file.fd);
       console.log(`[FileUpload] 文件大小: ${stat.size} bytes`);
 
       if (stat.size === 0) {
@@ -68,7 +68,7 @@ export class FileUploadUtil {
 
       // 4. 读取文件内容
       const buffer = new ArrayBuffer(stat.size);
-      const readLen = fs.readSync(file.fd, buffer);
+      const readLen: number = await fs.read(file.fd, buffer);
       console.log('[FileUpload] 读取完成, 字节数:', readLen);
 
       if (readLen === 0) {
@@ -120,7 +120,7 @@ export class FileUploadUtil {
       // 关闭文件
       if (file) {
         try {
-          fs.closeSync(file);
+          await fs.close(file);
           console.log('[FileUpload] 文件已关闭');
         } catch (e) {}
       }
